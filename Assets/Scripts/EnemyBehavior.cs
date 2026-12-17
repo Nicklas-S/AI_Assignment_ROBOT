@@ -5,6 +5,7 @@ using UnityEngine;
 [RequireComponent(typeof(EnemyController))]
 public class EnemyBehavior : MonoBehaviour
 {
+    [SerializeField] float aggressionRange = 15.0f;
     EnemyController controller;
     private void Awake()
     {
@@ -50,12 +51,19 @@ public class EnemyBehavior : MonoBehaviour
     public List<Vector2Int> GetPath(Vector3 aGoal)
     {
         List<Vector2Int> path = new List<Vector2Int>();
+        List<Vector2Int> visited = new List<Vector2Int>();
+        List<Vector2Int> cameFrom = new List<Vector2Int>();
+        Queue<Vector2Int> unVisited = new Queue<Vector2Int>();
 
         // In the beginning for your djikstra you might want a start and goal position in gridspace!
         // GetPosition will return a world pos converted to gridspace
         // (it will always return the closest tile to the position you gave)
 
         Vector2Int start = controller.GetPosition(transform.position);
+
+        visited.Add(start);
+        unVisited.Enqueue(start);
+        cameFrom.Add(start);
 
 
         Vector2Int goal = controller.GetPosition(aGoal);
