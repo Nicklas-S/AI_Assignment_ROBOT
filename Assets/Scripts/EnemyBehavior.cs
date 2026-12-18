@@ -18,7 +18,7 @@ public class EnemyBehavior : MonoBehaviour
         controller.InitializeController();
 
         // imagine get path would be replaced with "GetDjikstraPath(player.transform.position);"
-        List<Vector2Int> path = GetPath(new Vector3(14, 0, -14));
+        List<Vector2Int> path = GetPath(ThirdPersonMovement.playerPosition);
 
         if (path.Count > 0)
         {
@@ -37,7 +37,7 @@ public class EnemyBehavior : MonoBehaviour
         // Maybe update your statemachine here? ;)
         if (controller.moveBuffer.Count == 0)
         {
-            controller.SetMoveBuffer(GetPath(new Vector3(14, 0, -14)));
+            controller.SetMoveBuffer(GetPath(ThirdPersonMovement.playerPosition));
         }
     }
 
@@ -75,50 +75,32 @@ public class EnemyBehavior : MonoBehaviour
             return path;
         }
 
-        // you can get the 8 neighbors of a tile
-        List<Vector2Int> neighbors = controller.GetNeighbors(start);
-
-        // This current acts as a marker for where i currently am in the algorithm
-        Vector2Int current = start;
-
-        for (int i = 0; i < neighbors.Count; i++)
+        while (unVisited.Count > 0)
         {
-            // can step will see if you can actually walk to this tile FROM x to y
-            // if the tile you want to walk to is too far away it won't work
-            // CanStep will also do a IsWalkable check for you.
-            if (controller.CanStep(current, neighbors[i]))
+            Vector2Int current = unVisited.Dequeue();
+            if (current == goal) break;
+
+            foreach (Vector2Int nextTile in controller.GetNeighbors(current))
             {
-                current = neighbors[i];
-                path.Add(current);
+                if (visited.Contains(nextTile)) continue;
+                unVisited.Enqueue(nextTile);
+                visited.Add(nextTile);
+                cameFrom.Add(current);
             }
+
         }
 
-        // The following code is just filling the path with more tiles going positive in x.
-        // if at any point i reach a tile that i can't step on, i break the for loop.
-        for (int i = 0; i < 100; i++)
+        if (visited.Contains(goal))
         {
-            if (controller.CanStep(current, current + new Vector2Int(1, 0)))
+            Vector2Int trace = goal;
+            while (trace != start)
             {
-                current = current + new Vector2Int(1, 0);
-                path.Add(current);
+                path.Add(trace);
+                int index = visited.IndexOf(trace);
+                trace = cameFrom[index];
             }
-            else
-            {
-                break;
-            }
+            path.Reverse();
         }
-
-        // You can also try to shoot at a position! like the player >:)
-        // Adding multiple at the same time means that the enemy will
-        // stop moving and shoot until it's shoot buffer is empty
-
-        // Remember! The shoot buffer is not part of the grid positions,
-        // It only lives in world position.
-        controller.AddShootBuffer(transform.position + new Vector3(10, 0, 0));
-        controller.AddShootBuffer(transform.position + new Vector3(-10, 0, 0));
-        controller.AddShootBuffer(transform.position + new Vector3(0, 0, 10));
-        controller.AddShootBuffer(transform.position + new Vector3(0, 0, -10));
-
         return path;
     }
 }
